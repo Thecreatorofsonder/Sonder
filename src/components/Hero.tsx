@@ -55,7 +55,7 @@ function ReportCard({
   }, [result.score, circumference]);
 
   const dispute = async () => {
-    if (recordId) {
+    if (recordId && supabase) {
       await supabase.from("scratch_checks").delete().eq("id", recordId);
     }
     setDisputed(true);
@@ -193,6 +193,7 @@ export function Hero() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const loadRecent = async () => {
+    if (!supabase) return;
     const { data } = await supabase
       .from("scratch_checks")
       .select("id, project_id, title, source, score, verdict, created_at")
@@ -206,6 +207,10 @@ export function Hero() {
   }, []);
 
   const recordCheck = async (res: AnalysisResult, source: "link" | "upload") => {
+    if (!supabase) {
+      setRecordId(null);
+      return;
+    }
     const { data } = await supabase
       .from("scratch_checks")
       .insert({
@@ -247,6 +252,11 @@ export function Hero() {
     if (!projectId) {
       setStatus("error");
       setError("That doesn't look like a Scratch project link or id. Try scratch.mit.edu/projects/… or a number.");
+      return;
+    }
+    if (!supabase) {
+      setStatus("error");
+      setError("Project-link checks are unavailable until the server connection is configured. You can still upload an .sb3 file for local analysis.");
       return;
     }
     if (linkArg) setInput(linkArg);
@@ -354,6 +364,11 @@ export function Hero() {
         </p>
 
         <div id="checker" className="animate-rise max-w-2xl mx-auto mt-10" style={{ animationDelay: "240ms" }}>
+          {!supabase && (
+            <p className="mb-3 text-sm text-mist">
+              Project-link checks and saved reports are offline; .sb3 uploads still work in your browser.
+            </p>
+          )}
           {status !== "done" && (
             <div
               className={`glass-card rounded-3xl p-2 transition-all duration-300 ${dragOver ? "ring-2 ring-lagoon-teal scale-[1.02]" : ""}`}
