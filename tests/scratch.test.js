@@ -3,25 +3,21 @@ import test from "node:test";
 import { fetchScratchProject } from "../src/lib/scratch.ts";
 
 const originalFetch = globalThis.fetch;
+const proxyUrl = "https://example.supabase.co";
+const anonKey = "public-anon-key";
 
-test("fetches public project data with its token and creator details", async (t) => {
-  const requests = [];
-  globalThis.fetch = async (input) => {
-    const url = String(input);
-    requests.push(url);
-    if (url.startsWith("https://api.scratch.mit.edu/")) {
-      return Response.json({
-        title: "Test project",
-        description: "A project description",
-        project_token: "sampletoken",
-        author: { username: "scratchuser" },
-      });
-    }
-    return Response.json({ targets: [] });
+test("requests Scratch data through the configured server proxy", async (t) => {
+  let request;
+  globalThis.fetch = async (input, init) => {
+    request = { url: String(input), headers: new Headers(init?.headers) };
+    return Response.json({
+      meta: { title: "Test project", author: "scratchuser", description: "A project description" },
+      projectJson: { targets: [] },
+    });
   };
   t.after(() => { globalThis.fetch = originalFetch; });
 
-  const project = await fetchScratchProject("123456");
+  const project = await fetchScratchProject("123456", proxyUrl, anonKey);
 
   assert.deepEqual(project.projectJson, { targets: [] });
   assert.deepEqual(project.meta, {
@@ -29,28 +25,39 @@ test("fetches public project data with its token and creator details", async (t)
     author: "scratchuser",
     description: "A project description",
   });
-  assert.equal(requests[1], "https://projects.scratch.mit.edu/123456?token=sampletoken");
+  assert.equal(request.url, `${proxyUrl}/functions/v1/scratch-proxy?id=123456`);
+  assert.equal(request.headers.get("authorization"), `Bearer ${anonKey}`);
+  assert.equal(request.headers.get("apikey"), anonKey);
 });
 
-test("returns project archive bytes for .sb3 data", async (t) => {
+test("decodes a project archive returned by the proxy", async (t) => {
   const archive = new Uint8Array([0x50, 0x4b, 0x03, 0x04]);
-  globalThis.fetch = async (input) => {
-    if (String(input).startsWith("https://api.scratch.mit.edu/")) {
-      return Response.json({ title: "Archive project" });
-    }
-    return new Response(archive);
-  };
+  const bytesBase64 = Buffer.from(archive).toString("base64");
+  globalThis.fetch = async () => Response.json({
+    meta: { title: "Archive project" },
+    bytesBase64,
+  });
   t.after(() => { globalThis.fetch = originalFetch; });
 
-  const project = await fetchScratchProject("654321");
+  const project = await fetchScratchProject("654321", proxyUrl, anonKey);
 
   assert.equal(project.projectJson, undefined);
   assert.deepEqual(new Uint8Array(project.projectBytes), archive);
 });
 
-test("explains when a Scratch project is not public", async (t) => {
-  globalThis.fetch = async () => new Response(null, { status: 404 });
+test("explains that link checks need proxy configuration", async () => {
+  await assert.rejects(
+    fetchScratchProject("123456", "", ""),
+    /server proxy configured/,
+  );
+});
+
+test("reports errors returned by the server proxy", async (t) => {
+  globalThis.fetch = async () => Response.json({ error: "That project is not public." }, { status: 502 });
   t.after(() => { globalThis.fetch = originalFetch; });
 
-  await assert.rejects(fetchScratchProject("123456"), /not public or no longer exists/);
+  await assert.rejects(
+    fetchScratchProject("123456", proxyUrl, anonKey),
+    /That project is not public/,
+  );
 });

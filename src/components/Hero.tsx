@@ -8,6 +8,8 @@ import { analyzeProjectJson, analyzeZipBytes, extractProjectId, VERDICTS, type A
 import { fetchScratchProject } from "@/lib/scratch";
 import { supabase } from "@/lib/supabase";
 
+const hasScratchProxy = Boolean(import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_ANON_KEY);
+
 const STEPS = [
   { label: "Opening the project", detail: "Preparing its saved data." },
   { label: "Reading project structure", detail: "Checking blocks and names." },
@@ -270,14 +272,20 @@ export function Hero() {
     const stepTimer = setInterval(() => setStepIndex((s) => Math.min(s + 1, STEPS.length - 1)), 700);
 
     try {
-      const project = await fetchScratchProject(projectId);
+      const project = await fetchScratchProject(
+        projectId,
+        import.meta.env.VITE_SUPABASE_URL,
+        import.meta.env.VITE_SUPABASE_ANON_KEY,
+      );
       clearInterval(stepTimer);
       setStepIndex(STEPS.length - 1);
       if (project.projectJson !== undefined) {
         const analyzed = await analyzeProjectJson(project.projectJson, projectId, project.meta);
         await showResult(analyzed, "link");
-      } else {
+      } else if (project.projectBytes) {
         await runCheck(project.projectBytes, projectId, project.meta, "link");
+      } else {
+        throw new Error("Scratch returned an unreadable project file.");
       }
     } catch (e) {
       clearInterval(stepTimer);
@@ -349,9 +357,9 @@ export function Hero() {
           Sonder looks for a short list of concrete AI-use signals in Scratch project text and asset names. It shows the clues it found—and keeps the guesswork in its place.
         </p>
         <div id="checker" className="animate-rise max-w-2xl mx-auto mt-10" style={{ animationDelay: "240ms" }}>
-          {!supabase && (
+          {!hasScratchProxy && (
             <p className="mb-3 text-sm text-mist">
-              Scratch links and local .sb3 files are checked in your browser. Recent checks are not saved on this site.
+              Scratch links need the server proxy configured. You can still upload an .sb3 file for analysis in this browser.
             </p>
           )}
           {status !== "done" && (
