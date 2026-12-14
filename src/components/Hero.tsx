@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, Loader2, Upload, Link2, Droplets, Sparkles, ShieldCheck, AlertTriangle, X, Flag } from "lucide-react";
+import { Check, Loader2, Upload, Link2, Droplets, Sparkles, ShieldCheck, AlertTriangle, X, Flag, Download } from "lucide-react";
 import { TrendingSection } from "@/components/Trending";
 import { VerifiedSection } from "@/components/Verified";
 import { MethodologySection } from "@/components/Methodology";
@@ -8,10 +8,10 @@ import { analyzeProjectJson, analyzeZipBytes, extractProjectId, VERDICTS, type A
 import { supabase } from "@/lib/supabase";
 
 const STEPS = [
-  { label: "Fetching the project", detail: "Pulling scripts, costumes and sounds." },
-  { label: "Reading every block", detail: "Comparing against hand-made habits." },
-  { label: "Weighing the evidence", detail: "Scoring each kind of AI signal." },
-  { label: "Writing the report", detail: "Turning scores into an answer." },
+  { label: "Opening the project", detail: "Preparing its saved data." },
+  { label: "Reading project text", detail: "Looking for direct AI-use clues." },
+  { label: "Checking asset names", detail: "Matching known generator markers." },
+  { label: "Gathering the clues", detail: "Putting the evidence in view." },
 ];
 
 interface RecentCheck {
@@ -89,7 +89,7 @@ function ReportCard({
           <p className="font-display text-2xl md:text-3xl font-semibold">{verdict.label}</p>
           <p className="mt-1 text-mist">{verdict.blurb}</p>
           <p className="mt-2 text-sm text-mist">
-            AI signal score: <span className="text-foam font-semibold">{result.score}/100</span>. This is a heuristic, not a probability.
+            Signal score: <span className="text-foam font-semibold">{result.score}/100</span>. A heuristic, not a probability.
           </p>
           <p className="mt-1 text-xs text-mist/80">
             A low score means no specific signal was found; it does not prove the project was made by hand.
@@ -133,9 +133,9 @@ function ReportCard({
       </div>
 
       <div className="mt-6">
-        <h3 className="font-display text-lg font-semibold">What Sonder found</h3>
+        <h3 className="font-display text-lg font-semibold">Clues in this project</h3>
         {result.evidence.length === 0 ? (
-          <p className="mt-2 text-mist text-sm">No specific AI-creation evidence was found. That is not proof of human authorship.</p>
+          <p className="mt-2 text-mist text-sm">Nothing matched Sonder's specific clues. Authorship is still unknown.</p>
         ) : (
           <ul className="mt-3 space-y-2">
             {result.evidence.map((e, i) => (
@@ -164,7 +164,7 @@ function ReportCard({
           onClick={onReset}
           className="ripple-btn flex-1 rounded-2xl bg-gradient-to-r from-lagoon-teal to-lagoon-blue px-6 py-3 font-semibold text-deep"
         >
-          Check another project
+          Check something else
         </button>
         {disputed ? (
           <p className="flex items-center justify-center rounded-2xl border border-black/10 px-4 py-3 text-sm text-mist">
@@ -176,7 +176,7 @@ function ReportCard({
             className="ripple-btn rounded-2xl border border-black/10 px-5 py-3 text-sm font-medium text-mist hover:bg-black/5"
           >
             <Flag className="w-4 h-4 inline mr-2 -mt-0.5" />
-            This isn't right
+            Question this score
           </button>
         )}
       </div>
@@ -347,28 +347,37 @@ export function Hero() {
         </a>
         <nav className="hidden md:flex items-center gap-6 text-sm text-mist">
           <a href="#explore" className="hover:text-lagoon-teal transition-colors">Explore</a>
-          <a href="#verified" className="hover:text-lagoon-pink transition-colors">Verified</a>
-          <a href="#method" className="hover:text-lagoon-blue transition-colors">Method</a>
+          <a href="#verified" className="hover:text-lagoon-pink transition-colors">Review notes</a>
+          <a href="#method" className="hover:text-lagoon-blue transition-colors">How it reads</a>
         </nav>
         <a href="#checker" className="ripple-btn rounded-full bg-deep px-5 py-2 text-sm font-medium text-white hover:bg-deep/90">
-          Check a project
+          Start a check
         </a>
       </header>
 
       <section className="relative z-10 max-w-6xl mx-auto px-6 pt-16 pb-24 text-center">
-        <p className="animate-rise text-sm uppercase tracking-[0.25em] text-lagoon-teal font-semibold">Every block tells a story</p>
+        <p className="animate-rise text-sm uppercase tracking-[0.25em] text-lagoon-teal font-semibold">A field guide to Scratch project clues</p>
         <h1 className="animate-rise font-display text-5xl md:text-7xl font-semibold leading-[1.08] mt-4" style={{ animationDelay: "80ms" }}>
-          Ripple the water.<br />
-          <span className="text-gradient">See what surfaces.</span>
+          Every project leaves traces.<br />
+          <span className="text-gradient">None tell the whole story.</span>
         </h1>
         <p className="animate-rise max-w-2xl mx-auto mt-5 text-lg text-mist leading-relaxed" style={{ animationDelay: "160ms" }}>
-          Drop in a Scratch project and Sonder checks its project text and asset names for specific AI-use clues, then explains what it found.
+          Sonder looks for a short list of concrete AI-use signals in Scratch project text and asset names. It shows the clues it found—and keeps the guesswork in its place.
         </p>
+        <a
+          href={`${import.meta.env.BASE_URL}sonder-intro.sb3`}
+          download="sonder-intro.sb3"
+          className="ripple-btn mt-6 inline-flex items-center gap-2 rounded-full border border-lagoon-blue/25 bg-white/70 px-5 py-3 text-sm font-semibold text-deep hover:border-lagoon-blue hover:bg-white transition-colors"
+        >
+          <Download className="w-4 h-4 text-lagoon-blue" />
+          Take the Scratch tour (.sb3)
+        </a>
+        <p className="mt-2 text-xs text-mist/75">Six slides, with a clickable thumbnail sprite.</p>
 
         <div id="checker" className="animate-rise max-w-2xl mx-auto mt-10" style={{ animationDelay: "240ms" }}>
           {!supabase && (
             <p className="mb-3 text-sm text-mist">
-              Project-link checks and saved reports are offline; .sb3 uploads still work in your browser.
+              Link checks and saved notes are offline for now; .sb3 files can still be checked in your browser.
             </p>
           )}
           {status !== "done" && (
@@ -470,13 +479,13 @@ export function Hero() {
       <MethodologySection />
 
       <section className="relative z-10 max-w-6xl mx-auto px-6 pb-24">
-        <h2 className="font-display text-3xl md:text-4xl font-semibold text-center">How a check runs</h2>
+        <h2 className="font-display text-3xl md:text-4xl font-semibold text-center">From project to field note</h2>
         <div className="grid md:grid-cols-4 gap-4 mt-10">
           {[
-            { icon: Link2, title: "Point Sonder at a project", body: "Share a link, or drop in the project file itself. A dropped file never leaves your browser." },
-            { icon: Sparkles, title: "Sonder checks specific clues", body: "Direct AI disclosures and known generator names count; block style and ordinary AI mentions do not." },
-            { icon: Loader2, title: "You watch each step land", body: "Four short stages, from grabbing the file to weighing every kind of clue." },
-            { icon: ShieldCheck, title: "You get an answer, plus the why", body: "See the signal score and the exact clues behind it. The score is not proof or a probability." },
+            { icon: Link2, title: "Bring a project", body: "Paste a Scratch link or choose an .sb3 file. A file you choose stays in your browser." },
+            { icon: Sparkles, title: "Look for narrow signals", body: "Direct AI disclosures and known generator names count. Block style and casual AI mentions do not." },
+            { icon: Loader2, title: "Follow the scan", body: "See the steps as Sonder checks the project text and asset filenames." },
+            { icon: ShieldCheck, title: "Read the evidence", body: "The score summarizes a few clues; it cannot tell you who made the project." },
           ].map((c, i) => (
             <div key={c.title} className="glass-card rounded-3xl p-6 animate-rise hover:-translate-y-1 transition-transform duration-300" style={{ animationDelay: `${i * 120}ms` }}>
               <div className="flex items-center justify-between">
@@ -493,8 +502,8 @@ export function Hero() {
       </section>
 
       <section className="relative z-10 max-w-6xl mx-auto px-6 pb-24">
-        <h2 className="font-display text-3xl md:text-4xl font-semibold text-center">Understanding the score</h2>
-        <p className="text-center text-mist mt-2">These levels describe evidence found, not the probability that a person used AI.</p>
+        <h2 className="font-display text-3xl md:text-4xl font-semibold text-center">Reading the signal meter</h2>
+        <p className="text-center text-mist mt-2">These levels describe what matched—not the odds that someone used AI.</p>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-10">
           {VERDICTS.map((v, i) => (
             <div
@@ -514,8 +523,8 @@ export function Hero() {
 
       {recent.length > 0 && (
         <section className="relative z-10 max-w-6xl mx-auto px-6 pb-28">
-          <h2 className="font-display text-3xl md:text-4xl font-semibold text-center">Recently checked</h2>
-          <p className="text-center text-mist mt-2">The latest projects to run through the ripple.</p>
+          <h2 className="font-display text-3xl md:text-4xl font-semibold text-center">Latest field notes</h2>
+          <p className="text-center text-mist mt-2">Recent checks, not a leaderboard or a measure of creator skill.</p>
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-10">
             {recent.map((r, i) => {
               const hue = r.score > 60 ? "text-lagoon-blue" : r.score > 25 ? "text-lagoon-teal" : "text-lagoon-green";
@@ -545,7 +554,7 @@ export function Hero() {
 
       <footer className="relative z-10 border-t border-black/10 py-10">
         <div className="max-w-6xl mx-auto px-6 flex flex-col md:flex-row md:items-end md:justify-between gap-6">
-          <div><div className="flex items-center gap-2"><Droplets className="w-5 h-5 text-lagoon-teal" /><span className="font-display text-xl font-semibold">Sonder</span></div><p className="text-sm text-mist mt-2 max-w-md">A curious, independent look at how Scratch projects are made.</p></div>
+          <div><div className="flex items-center gap-2"><Droplets className="w-5 h-5 text-lagoon-teal" /><span className="font-display text-xl font-semibold">Sonder</span></div><p className="text-sm text-mist mt-2 max-w-md">A small set of clues, shown plainly, for people curious about Scratch projects.</p></div>
           <div className="text-sm text-mist/70 md:text-right"><p>Sonder reads projects through the public Scratch API.</p><p>It weighs evidence — it can't prove who made something.</p><p className="mt-2">Not made by or affiliated with the Scratch Team or MIT.</p></div>
         </div>
       </footer>

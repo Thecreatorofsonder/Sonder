@@ -8,11 +8,11 @@ interface MethodItem {
 }
 
 const methodItems: MethodItem[] = [
-  { title: "Project text", body: "Direct statements that an AI tool helped make the project count as the strongest clue. A project that merely talks about AI does not.", icon: FileSearch },
-  { title: "Costumes and sounds", body: "Filenames that name a known image or music generator are treated as weak clues, not proof. Names can be changed, copied or misleading.", icon: Eye },
-  { title: "What code cannot tell us", body: "Block count, variable names and compiler choice do not reliably reveal who or what made a project, so Sonder does not treat them as AI evidence.", icon: Sparkles },
-  { title: "What Sonder cannot see", body: "An AI can give instructions while a person drags every block by hand. That project may look hand-made. Sonder weighs evidence; it cannot prove who made something.", icon: Scale },
-  { title: "Your file stays private", body: "A dropped .sb3 file is read inside your browser and is not uploaded. Project-link checks need a configured server connection; only the summary is saved when that connection is available.", icon: LockKeyhole },
+  { title: "Words inside the project", body: "A direct note that an AI tool helped create the project is a strong signal. A story, sprite, or title that simply mentions AI is not.", icon: FileSearch },
+  { title: "Names on art and audio", body: "A known image or music generator in an asset filename is a weaker signal. Filenames can be renamed, reused, or wrong.", icon: Eye },
+  { title: "Code has no tell-all", body: "Block counts, variable names, and compiler choices do not establish authorship. Sonder leaves them out of its AI signals.", icon: Sparkles },
+  { title: "The parts outside the file", body: "A person can build from AI advice without leaving a trace in the project. A scan cannot reconstruct that process or identify an author.", icon: Scale },
+  { title: "Where the file goes", body: "An .sb3 file is read in your browser and is not uploaded. Link checks need a configured server; when available, only a short result summary is saved.", icon: LockKeyhole },
 ];
 
 export function MethodologySection() {
@@ -20,7 +20,7 @@ export function MethodologySection() {
 
   return (
     <section id="method" className="relative z-10 max-w-4xl mx-auto px-6 pb-24">
-      <div className="text-center"><p className="text-sm uppercase tracking-[0.22em] text-lagoon-blue font-semibold">How Sonder decides</p><h2 className="font-display text-4xl md:text-5xl font-semibold mt-2">Evidence, not accusations.</h2><p className="text-mist mt-3 max-w-2xl mx-auto">The score is a helpful signal for curiosity, not a label for a creator. Here is what it can and cannot tell you.</p></div>
+      <div className="text-center"><p className="text-sm uppercase tracking-[0.22em] text-lagoon-blue font-semibold">Inside the scan</p><h2 className="font-display text-4xl md:text-5xl font-semibold mt-2">A number is not a maker.</h2><p className="text-mist mt-3 max-w-2xl mx-auto">Sonder has a short checklist, not a window into someone’s creative process. Here’s what makes the list—and what stays off it.</p></div>
       <div className="mt-10 space-y-3">
         {methodItems.map((item, index) => {
           const Icon = item.icon;

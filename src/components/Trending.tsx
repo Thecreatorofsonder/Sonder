@@ -83,14 +83,14 @@ export function TrendingSection({ onPick }: { onPick: (link: string) => void }) 
         <div>
           <div className="flex items-center gap-2">
             <Flame className="w-6 h-6 text-lagoon-pink" />
-            <p className="text-sm uppercase tracking-[0.22em] text-lagoon-pink font-semibold">Explore</p>
+            <p className="text-sm uppercase tracking-[0.22em] text-lagoon-pink font-semibold">Scratch, in motion</p>
           </div>
-          <h2 className="font-display text-4xl md:text-5xl font-semibold mt-2">Trending on Scratch</h2>
-          <p className="text-mist mt-2">Browse Scratch projects, then run a check yourself. These projects are not pre-scored.</p>
+          <h2 className="font-display text-4xl md:text-5xl font-semibold mt-2">A window onto new projects</h2>
+          <p className="text-mist mt-2">Pick something to inspect. Sonder does not assign a score until you ask it to check.</p>
         </div>
         <div className="flex items-center gap-2 text-xs text-mist">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-lagoon-teal/10 px-3 py-1.5">
-            <Check className="w-3.5 h-3.5 text-lagoon-teal" /> {isLive ? "live Scratch results" : "sample picks"}
+            <Check className="w-3.5 h-3.5 text-lagoon-teal" /> {isLive ? "live from Scratch" : "saved picks · not live"}
           </span>
         </div>
       </div>
@@ -105,17 +105,17 @@ export function TrendingSection({ onPick }: { onPick: (link: string) => void }) 
         </div>
         <label className="relative block min-w-52">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-mist" />
-          <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search projects" className="w-full rounded-full border border-black/10 bg-white pl-9 pr-4 py-2 text-sm outline-none focus:border-lagoon-teal" />
+          <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Find a title or creator" className="w-full rounded-full border border-black/10 bg-white pl-9 pr-4 py-2 text-sm outline-none focus:border-lagoon-teal" />
         </label>
       </div>
 
-      {loading && <p className="mt-6 text-sm text-mist">Refreshing the community list…</p>}
+      {loading && <p className="mt-6 text-sm text-mist">Asking Scratch for its latest list…</p>}
       <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
         {visibleProjects.map((project, index) => (
           <button key={project.id} onClick={() => onPick(`https://scratch.mit.edu/projects/${project.id}`)} className="glass-card rounded-3xl overflow-hidden text-left group hover:-translate-y-1 transition-all duration-300" style={{ animationDelay: `${index * 60}ms` }}>
             <div className="relative aspect-video overflow-hidden bg-lagoon-blush/20">
               <img src={project.image} alt="" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy" onError={(event) => { (event.target as HTMLImageElement).style.opacity = "0"; }} />
-              <span className="absolute top-3 right-3 rounded-full bg-white/90 px-2.5 py-1 text-xs font-semibold text-deep">Not checked</span>
+              <span className="absolute top-3 right-3 rounded-full bg-white/90 px-2.5 py-1 text-xs font-semibold text-deep">Not scanned</span>
             </div>
             <div className="p-4">
               <p className="font-semibold truncate group-hover:text-lagoon-teal transition-colors">{project.title}</p>
@@ -123,16 +123,16 @@ export function TrendingSection({ onPick }: { onPick: (link: string) => void }) 
                 <span>by @{project.username}</span>
                 <span>{formatViews(project.views)}</span>
               </div>
-              <span className="inline-block mt-3 text-xs font-semibold text-lagoon-teal">Run a check →</span>
+              <span className="inline-block mt-3 text-xs font-semibold text-lagoon-teal">Inspect this project →</span>
             </div>
           </button>
         ))}
       </div>
-      {visibleProjects.length === 0 && <p className="mt-10 text-center text-mist">No projects match that search.</p>}
+      {visibleProjects.length === 0 && <p className="mt-10 text-center text-mist">No titles or creators match that search.</p>}
 
       <div className="glass-card rounded-3xl p-6 md:p-8 mt-10">
-        <div className="flex items-center gap-2"><TrendingUp className="w-5 h-5 text-lagoon-pink" /><p className="font-display text-2xl font-semibold">No pre-assigned verdicts</p></div>
-        <p className="text-mist text-sm mt-2">Sonder only shows a result after you run a check. Trending projects are not automatically labeled as AI-made.</p>
+        <div className="flex items-center gap-2"><TrendingUp className="w-5 h-5 text-lagoon-pink" /><p className="font-display text-2xl font-semibold">No score before the scan</p></div>
+        <p className="text-mist text-sm mt-2">A project’s popularity or title is not evidence. Each result comes from a check you start.</p>
       </div>
     </section>
   );
