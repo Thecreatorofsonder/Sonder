@@ -35,6 +35,7 @@ function parseProjectJson(bytes: Uint8Array): Record<string, unknown> | null {
 interface ProjectSummary {
   title: string | null;
   author: string | null;
+  description: string | null;
   thumbnail: string | null;
   loves: number | null;
   favorites: number | null;
@@ -49,6 +50,7 @@ function summarize(meta: Record<string, unknown>): ProjectSummary {
   return {
     title: typeof meta.title === "string" ? meta.title : null,
     author: author && typeof author.username === "string" ? author.username : null,
+    description: typeof meta.description === "string" ? meta.description : null,
     thumbnail: typeof meta.image === "string" ? meta.image : null,
     loves: stats && typeof stats.loves === "number" ? stats.loves : null,
     favorites: stats && typeof stats.favorites === "number" ? stats.favorites : null,
@@ -131,7 +133,7 @@ Deno.serve(async (req: Request) => {
     }
 
     return jsonResponse({ error: "Scratch would not hand over this project's file, even though the project page exists. Try again in a moment." }, 502);
-  } catch (_error) {
+  } catch {
     return jsonResponse({ error: "Could not reach Scratch. Check the link and try again." }, 502);
   }
 });

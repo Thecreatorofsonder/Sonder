@@ -66,7 +66,7 @@ function ReportCard({
       <div className="flex flex-col md:flex-row items-center gap-8">
         <div className="relative shrink-0">
           <svg width="140" height="140" viewBox="0 0 120 120">
-            <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(153,246,228,0.12)" strokeWidth="9" />
+            <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(24,50,79,0.12)" strokeWidth="9" />
             <circle
               cx="60" cy="60" r="52" fill="none" strokeLinecap="round" strokeWidth="9"
               stroke="url(#scoreGrad)"
@@ -76,26 +76,29 @@ function ReportCard({
             />
             <defs>
               <linearGradient id="scoreGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#1bc0ba" />
-                <stop offset="55%" stopColor="#8095e4" />
-                <stop offset="100%" stopColor="#f94680" />
+                <stop offset="0%" stopColor="#00c8a4" />
+                <stop offset="55%" stopColor="#438bff" />
+                <stop offset="100%" stopColor="#ff4f79" />
               </linearGradient>
             </defs>
-            <text x="60" y="58" textAnchor="middle" fill="#e7fffb" fontSize="30" fontWeight="700" fontFamily="Outfit">{displayed}</text>
-            <text x="60" y="78" textAnchor="middle" fill="#9fd8d0" fontSize="10" fontFamily="Outfit">of 100</text>
+            <text x="60" y="58" textAnchor="middle" fill="#18324f" fontSize="30" fontWeight="700" fontFamily="Outfit">{displayed}</text>
+            <text x="60" y="78" textAnchor="middle" fill="#637187" fontSize="10" fontFamily="Outfit">of 100</text>
           </svg>
         </div>
         <div className="flex-1 text-center md:text-left">
           <p className="font-display text-2xl md:text-3xl font-semibold">{verdict.label}</p>
           <p className="mt-1 text-mist">{verdict.blurb}</p>
           <p className="mt-2 text-sm text-mist">
-            About <span className="text-foam font-semibold">~{Math.round(result.aiShare * 100)}%</span> looks made with AI, by size.
+            AI signal score: <span className="text-foam font-semibold">{result.score}/100</span>. This is a heuristic, not a probability.
+          </p>
+          <p className="mt-1 text-xs text-mist/80">
+            A low score means no specific signal was found; it does not prove the project was made by hand.
           </p>
           <div className="mt-3 space-y-1.5 text-left">
             {([
-              { label: "Code", value: result.breakdown.code, pct: "60%", color: "bg-lagoon-teal" },
-              { label: "Costumes", value: result.breakdown.costumes, pct: "28%", color: "bg-lagoon-green" },
-              { label: "Sounds", value: result.breakdown.sounds, pct: "12%", color: "bg-lagoon-blue" },
+              { label: "Code", value: result.breakdown.code, color: "bg-lagoon-teal" },
+              { label: "Costumes", value: result.breakdown.costumes, color: "bg-lagoon-green" },
+              { label: "Sounds", value: result.breakdown.sounds, color: "bg-lagoon-blue" },
             ]).map((row) => (
               <div key={row.label} className="flex items-center gap-2 text-xs text-mist">
                 <span className="w-16 text-right shrink-0">{row.label}</span>
@@ -105,7 +108,7 @@ function ReportCard({
                     style={{ width: `${Math.round(row.value * 100)}%` }}
                   />
                 </div>
-                <span className="w-10 shrink-0 text-mist/60">{row.pct}</span>
+                <span className="w-10 shrink-0 text-mist/60">{Math.round(row.value * 100)}%</span>
               </div>
             ))}
           </div>
@@ -132,7 +135,7 @@ function ReportCard({
       <div className="mt-6">
         <h3 className="font-display text-lg font-semibold">What Sonder found</h3>
         {result.evidence.length === 0 ? (
-          <p className="mt-2 text-mist text-sm">Nothing notable. Every signal reads as hand-made.</p>
+          <p className="mt-2 text-mist text-sm">No specific AI-creation evidence was found. That is not proof of human authorship.</p>
         ) : (
           <ul className="mt-3 space-y-2">
             {result.evidence.map((e, i) => (
@@ -223,7 +226,6 @@ export function Hero() {
         sprites: res.stats.sprites,
         costumes: res.stats.costumes,
         sounds: res.stats.sounds,
-        ai_share: res.aiShare,
       })
       .select("id")
       .maybeSingle();
@@ -277,7 +279,7 @@ export function Hero() {
       }
       const payload = body as {
         error?: unknown;
-        meta?: { title?: string | null; author?: string | null } | null;
+        meta?: { title?: string | null; author?: string | null; description?: string | null } | null;
         projectJson?: unknown;
         bytesBase64?: string;
       };
@@ -340,7 +342,7 @@ export function Hero() {
 
       <header className="relative z-10 max-w-6xl mx-auto px-6 pt-6 flex items-center justify-between">
         <a href="#top" className="flex items-center gap-3">
-          <span className="w-10 h-10 rounded-2xl bg-lagoon-teal flex items-center justify-center shadow-[4px_4px_0_#8095e4]"><Droplets className="w-6 h-6 text-white" /></span>
+          <span className="w-10 h-10 rounded-2xl bg-lagoon-teal flex items-center justify-center shadow-[4px_4px_0_#438bff]"><Droplets className="w-6 h-6 text-white" /></span>
           <span className="font-display text-2xl font-semibold tracking-tight">Sonder</span>
         </a>
         <nav className="hidden md:flex items-center gap-6 text-sm text-mist">
@@ -360,7 +362,7 @@ export function Hero() {
           <span className="text-gradient">See what surfaces.</span>
         </h1>
         <p className="animate-rise max-w-2xl mx-auto mt-5 text-lg text-mist leading-relaxed" style={{ animationDelay: "160ms" }}>
-          Drop in a Scratch project and Sonder reads between the lines — weighing every script, costume and sound to tell you how much of it smells of AI, and why.
+          Drop in a Scratch project and Sonder checks its project text and asset names for specific AI-use clues, then explains what it found.
         </p>
 
         <div id="checker" className="animate-rise max-w-2xl mx-auto mt-10" style={{ animationDelay: "240ms" }}>
@@ -472,9 +474,9 @@ export function Hero() {
         <div className="grid md:grid-cols-4 gap-4 mt-10">
           {[
             { icon: Link2, title: "Point Sonder at a project", body: "Share a link, or drop in the project file itself. A dropped file never leaves your browser." },
-            { icon: Sparkles, title: "Sonder reads it like a detective", body: "Every script, costume and sound gets weighed against how real people build in the editor." },
+            { icon: Sparkles, title: "Sonder checks specific clues", body: "Direct AI disclosures and known generator names count; block style and ordinary AI mentions do not." },
             { icon: Loader2, title: "You watch each step land", body: "Four short stages, from grabbing the file to weighing every kind of clue." },
-            { icon: ShieldCheck, title: "You get an answer, plus the why", body: "From “Looks hand-built” to “AI-heavy signature”, with every clue spelled out underneath." },
+            { icon: ShieldCheck, title: "You get an answer, plus the why", body: "See the signal score and the exact clues behind it. The score is not proof or a probability." },
           ].map((c, i) => (
             <div key={c.title} className="glass-card rounded-3xl p-6 animate-rise hover:-translate-y-1 transition-transform duration-300" style={{ animationDelay: `${i * 120}ms` }}>
               <div className="flex items-center justify-between">
@@ -491,8 +493,8 @@ export function Hero() {
       </section>
 
       <section className="relative z-10 max-w-6xl mx-auto px-6 pb-24">
-        <h2 className="font-display text-3xl md:text-4xl font-semibold text-center">The six possible readings</h2>
-        <p className="text-center text-mist mt-2">Every report settles on one of these, with the clues laid out beneath it.</p>
+        <h2 className="font-display text-3xl md:text-4xl font-semibold text-center">Understanding the score</h2>
+        <p className="text-center text-mist mt-2">These levels describe evidence found, not the probability that a person used AI.</p>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-10">
           {VERDICTS.map((v, i) => (
             <div
@@ -508,9 +510,6 @@ export function Hero() {
             </div>
           ))}
         </div>
-        <p className="text-center text-mist/60 text-sm mt-6 max-w-xl mx-auto">
-          Code counts for 60% of the size estimate, costumes for 28% and sounds for 12%.
-        </p>
       </section>
 
       {recent.length > 0 && (

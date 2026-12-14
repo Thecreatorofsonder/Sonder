@@ -15,6 +15,7 @@ export interface Evidence {
   label: string;
   weight: number;
   detail: string;
+  category: keyof CategoryShare;
 }
 
 export interface CategoryShare {
@@ -27,19 +28,18 @@ export interface AnalysisResult {
   projectId: string | null;
   stats: ProjectStats;
   score: number;
-  aiShare: number;
   breakdown: CategoryShare;
   verdictIndex: number;
   evidence: Evidence[];
 }
 
 export const VERDICTS = [
-  { label: "Looks hand-built", blurb: "The project leaves mostly human fingerprints." },
-  { label: "Low signal", blurb: "There are a couple of clues, but no clear pattern." },
-  { label: "A few machine-like traces", blurb: "Some small parts look unusually generated." },
-  { label: "Mixed fingerprints", blurb: "The project combines human and machine-like signals." },
-  { label: "Strong AI fingerprint", blurb: "Several major parts carry the same machine-like pattern." },
-  { label: "AI-heavy signature", blurb: "The strongest signals point in one clear direction." },
+  { label: "No direct AI evidence", blurb: "No specific AI-creation signal was found. That does not prove it was made by hand." },
+  { label: "Very weak AI signal", blurb: "There is only a faint clue, which may have an ordinary explanation." },
+  { label: "Some AI-like evidence", blurb: "A specific clue was found, but it is not proof of AI use." },
+  { label: "Multiple AI signals", blurb: "More than one specific clue points toward AI-assisted creation." },
+  { label: "Strong AI evidence", blurb: "Several strong clues point toward AI-assisted creation." },
+  { label: "AI use disclosed", blurb: "Project text directly says AI helped create part of this project." },
 ] as const;
 
 interface RawProject {
@@ -83,19 +83,19 @@ interface RawSound {
   dataFormat?: string;
 }
 
-const AI_WORDS = [
-  "chatgpt", "gpt", "openai", "claude", "anthropic", "gemini", "copilot",
-  "suno", "midjourney", "dall-e", "stablediffusion", "ai-generated",
-  "generated with", "made with ai", "assisted by ai",
+const AI_TOOL = "(?:generative\\s+ai|ai|chatgpt|gpt(?:-\\d+(?:\\.\\d+)?)?|openai|claude|anthropic|gemini|copilot|midjourney|dall[\\s_-]?e|stable[\\s_-]?diffusion|firefly|suno|udio|soundraw|aiva|boomy)";
+const AI_CREATION_PATTERNS = [
+  new RegExp(`\\b(?:made|created|generated|built|written|drawn|composed|coded)\\s+(?:entirely\\s+)?(?:with|using|by)\\s+${AI_TOOL}\\b`, "i"),
+  new RegExp(`\\b(?:i|we)\\s+(?:made|created|generated|built|wrote|drew|composed|coded)\\s+(?:(?:this|the)\\s+)?(?:project|game|art|music|code)\\s+(?:with|using|by)\\s+${AI_TOOL}\\b`, "i"),
+  new RegExp(`\\b(?:i|we)\\s+(?:used|asked)\\s+${AI_TOOL}\\s+to\\s+(?:help\\s+(?:me\\s+)?)?(?:make|create|generate|build|write|draw|compose|code)\\b`, "i"),
+  new RegExp(`\\b${AI_TOOL}\\s+(?:helped|assisted)\\s+(?:me\\s+)?(?:make|create|generate|build|write|draw|compose|code)\\b`, "i"),
+  new RegExp(`\\b${AI_TOOL}\\s+(?:helped|generated|created|wrote|built|drew|composed)\\s+(?:(?:this|the)\\s+)?(?:project|game|art|music|code)\\b`, "i"),
+  new RegExp(`\\b(?:this|the)\\s+(?:project|game|art|music|code)\\s+(?:was\\s+)?(?:made|created|generated|built|written|drawn|composed|coded)\\s+(?:with|using|by)\\s+${AI_TOOL}\\b`, "i"),
+  /\b(?:ai|chatgpt|gpt|claude|gemini)[\s_-]?generated\b/i,
 ];
-
-const CODELIKE_NAME = /^(?:[a-z]+[A-Z][a-zA-Z0-9]*|_?[a-z]+(?:_[a-z0-9]+)+)$/;
-
-const TOOL_SIGNS: Array<{ tool: string; test: (text: string) => boolean }> = [
-  { tool: "goboscript", test: (text) => /goboscript/i.test(text) },
-  { tool: "TurboWarp packager", test: (text) => /turbowarp/i.test(text) },
-  { tool: "a block compiler", test: (text) => /process_packager_flag/i.test(text) },
-];
+const AI_IMAGE_TOOL = /(?:^|[^a-z0-9])(?:midjourney|dall[\s_-]?e|stable[\s_-]?diffusion|firefly)(?:$|[^a-z0-9])/i;
+const AI_AUDIO_TOOL = /(?:^|[^a-z0-9])(?:suno|udio|soundraw|aiva|boomy)(?:$|[^a-z0-9])/i;
+const GENERATOR_METADATA = /(?:^|[^a-z0-9])(?:ai[\s_-]?generated|generated[\s_-]?by[\s_-]?ai)(?:$|[^a-z0-9])/i;
 
 function isBlock(value: RawBlock | string): value is RawBlock {
   return typeof value === "object" && value !== null;
@@ -113,27 +113,13 @@ function collectCommentText(target: RawTarget): string {
   return Object.values(target.comments ?? {}).map((comment) => comment.text ?? "").join(" ");
 }
 
-function collectNameText(target: RawTarget): string {
-  const names: string[] = [];
-  for (const [, value] of Object.entries(target.variables ?? {})) names.push(value[0]);
-  for (const [, value] of Object.entries(target.lists ?? {})) names.push(value[0]);
-  return names.join(" ");
-}
-
-function projectText(raw: RawProject, fileText: string): string {
-  const targetTexts = (raw.targets ?? [])
-    .map((target) => `${collectNameText(target)} ${collectCommentText(target)} ${target.name ?? ""}`)
-    .join(" ");
-  return `${fileText.slice(0, 400000)} ${targetTexts}`;
-}
-
-function verdictFromScore(score: number, aiShare: number): number {
-  if (score < 12) return 0;
-  if (score < 30) return 1;
-  if (aiShare >= 0.5) return 4;
-  if (aiShare >= 0.25) return 3;
-  if (score >= 80) return 5;
-  return 2;
+function verdictFromScore(score: number): number {
+  if (score >= 90) return 5;
+  if (score >= 70) return 4;
+  if (score >= 45) return 3;
+  if (score >= 20) return 2;
+  if (score > 0) return 1;
+  return 0;
 }
 
 function isRawProject(value: unknown): value is RawProject {
@@ -143,8 +129,7 @@ function isRawProject(value: unknown): value is RawProject {
 function analyzeRawProject(
   raw: RawProject,
   projectId: string | null,
-  meta: { title?: string | null; author?: string | null } | null | undefined,
-  sourceText: string,
+  meta: { title?: string | null; author?: string | null; description?: string | null } | null | undefined,
 ): AnalysisResult {
   const targets = raw.targets ?? [];
   const sprites = targets.filter((target) => !target.isStage);
@@ -173,90 +158,89 @@ function analyzeRawProject(
     author: meta?.author ?? null,
   };
   const evidence: Evidence[] = [];
-  const everything = projectText(raw, sourceText);
-  const title = (stats.title ?? "").toLowerCase();
-  const mentionedAI = AI_WORDS.find((word) => everything.toLowerCase().includes(word));
-  const titleMentionsAI = AI_WORDS.some((word) => title.includes(word));
-
-  if (titleMentionsAI || /made (with|using) (chatgpt|ai|gpt)/i.test(everything)) {
-    evidence.push({ label: "The project openly mentions AI help", weight: 9, detail: "The project text directly connects part of its creation to an AI tool." });
-  } else if (mentionedAI) {
-    evidence.push({ label: "AI language appears in the project", weight: 2, detail: `The text includes "${mentionedAI}", which may describe the subject rather than the making of the project.` });
+  const projectNotes = [
+    stats.title ?? "",
+    meta?.description ?? "",
+    ...targets.flatMap((target) => [target.name ?? "", collectCommentText(target)]),
+  ].join(" ");
+  if (AI_CREATION_PATTERNS.some((pattern) => pattern.test(projectNotes))) {
+    evidence.push({
+      label: "Project text discloses AI assistance",
+      weight: 0.92,
+      detail: "A project title or comment directly says an AI tool helped create the project.",
+      category: "code",
+    });
   }
 
-  for (const { tool, test } of TOOL_SIGNS) {
-    if (test(everything)) {
-      evidence.push({ label: `${tool} fingerprints appear`, weight: 4, detail: `The file contains traces associated with ${tool}; that clue is intentionally kept below the strongest verdicts.` });
-    }
-  }
-
-  const allNames: string[] = [];
-  for (const target of targets) {
-    for (const [, value] of Object.entries(target.variables ?? {})) allNames.push(value[0]);
-    for (const [, value] of Object.entries(target.lists ?? {})) allNames.push(value[0]);
-  }
-  if (allNames.length >= 4) {
-    const codeLike = allNames.filter((name) => CODELIKE_NAME.test(name.replace(/\s+/g, ""))).length;
-    const ratio = codeLike / allNames.length;
-    if (ratio > 0.85) {
-      evidence.push({ label: "Names follow a very code-shaped pattern", weight: 6, detail: `${Math.round(ratio * 100)}% of variable names follow a highly regular programmer-style pattern.` });
-    } else if (ratio < 0.2) {
-      evidence.push({ label: "Names feel naturally mixed", weight: -4, detail: "Most variable names use ordinary words and varied phrasing." });
-    }
-  }
-
-  const generatedCostumeSigns = ["generated", " dalle", " midjourney", "output", "render", "final_final", "untitled-"];
   let generatedCostumes = 0;
+  let namedImageTools = 0;
+  let namedAudioTools = 0;
   for (const target of targets) {
     for (const costume of target.costumes ?? []) {
-      if (generatedCostumeSigns.some((sign) => (costume.name ?? "").toLowerCase().includes(sign))) generatedCostumes++;
+      const name = costume.name ?? "";
+      if (AI_IMAGE_TOOL.test(name)) namedImageTools++;
+      else if (GENERATOR_METADATA.test(name)) generatedCostumes++;
     }
-  }
-  if (generatedCostumes > 0) {
-    evidence.push({ label: "Artwork filenames have generator-like traces", weight: Math.min(3 + generatedCostumes, 8), detail: `${generatedCostumes} costume${generatedCostumes === 1 ? "" : "s"} use naming patterns often left by image tools.` });
-  }
-
-  const soundSigns = ["suno", "udio", "boomy", "soundraw", "aiva"];
-  let taggedSounds = 0;
-  for (const target of targets) {
     for (const sound of target.sounds ?? []) {
-      if (soundSigns.some((sign) => (sound.name ?? "").toLowerCase().includes(sign))) taggedSounds++;
+      const name = sound.name ?? "";
+      if (AI_AUDIO_TOOL.test(name)) namedAudioTools++;
     }
   }
-  if (taggedSounds > 0) {
-    evidence.push({ label: "Audio filenames point toward a music generator", weight: 7, detail: `${taggedSounds} sound${taggedSounds === 1 ? "" : "s"} use names associated with generative music services.` });
-  }
-  if (blocks > 4000 && variables === 0) {
-    evidence.push({ label: "A very large script footprint has little naming", weight: 3, detail: `${blocks} blocks with no named variables creates a weak machine-generated signal.` });
+
+  if (namedImageTools > 0) {
+    evidence.push({
+      label: "An artwork filename names an AI image tool",
+      weight: 0.3,
+      detail: `${namedImageTools} costume filename${namedImageTools === 1 ? "" : "s"} contain a known image-generation tool name. Filenames can be changed or misleading.`,
+      category: "costumes",
+    });
   }
 
-  const strongestSignal = Math.max(0, ...evidence.map((item) => item.weight));
-  const score = Math.max(0, Math.min(100, strongestSignal * 10 + evidence.filter((item) => item.weight > 0).length * 4));
-  const bucketOf = (label: string): "code" | "costumes" | "sounds" => /costume/i.test(label) ? "costumes" : /sound/i.test(label) ? "sounds" : "code";
-  const bucketRaw: Record<"code" | "costumes" | "sounds", number> = { code: 0, costumes: 0, sounds: 0 };
-  for (const item of evidence) bucketRaw[bucketOf(item.label)] += item.weight > 0 ? item.weight : item.weight * 0.5;
+  if (generatedCostumes > 0) {
+    evidence.push({
+      label: "An artwork filename is marked AI-generated",
+      weight: 0.12,
+      detail: `${generatedCostumes} costume filename${generatedCostumes === 1 ? "" : "s"} use explicit AI-generation wording. This is a weak clue because filenames are user-controlled.`,
+      category: "costumes",
+    });
+  }
+
+  if (namedAudioTools > 0) {
+    evidence.push({
+      label: "A sound filename names an AI music tool",
+      weight: 0.3,
+      detail: `${namedAudioTools} sound filename${namedAudioTools === 1 ? "" : "s"} contain a known AI music tool name. Filenames can be changed or misleading.`,
+      category: "sounds",
+    });
+  }
+
+  const remainingSignal = evidence.reduce((remaining, item) => remaining * (1 - item.weight), 1);
+  const score = Math.round((1 - remainingSignal) * 100);
+  const categorySignal: CategoryShare = { code: 0, costumes: 0, sounds: 0 };
+  for (const item of evidence) {
+    categorySignal[item.category] = 1 - (1 - categorySignal[item.category]) * (1 - item.weight);
+  }
   const breakdown: CategoryShare = {
-    code: Math.max(0, Math.min(1, bucketRaw.code / 12)),
-    costumes: Math.max(0, Math.min(1, bucketRaw.costumes / 8)),
-    sounds: Math.max(0, Math.min(1, bucketRaw.sounds / 7)),
+    code: categorySignal.code,
+    costumes: categorySignal.costumes,
+    sounds: categorySignal.sounds,
   };
-  const aiShare = Math.max(0, Math.min(1, breakdown.code * 0.6 + breakdown.costumes * 0.28 + breakdown.sounds * 0.12));
-  return { projectId, stats, score, aiShare, breakdown, verdictIndex: verdictFromScore(score, aiShare), evidence };
+  return { projectId, stats, score, breakdown, verdictIndex: verdictFromScore(score), evidence };
 }
 
 export async function analyzeProjectJson(
   project: unknown,
   projectId: string | null,
-  meta?: { title?: string | null; author?: string | null } | null,
+  meta?: { title?: string | null; author?: string | null; description?: string | null } | null,
 ): Promise<AnalysisResult> {
   if (!isRawProject(project)) throw new Error("Scratch returned an unreadable project.");
-  return analyzeRawProject(project, projectId, meta, JSON.stringify(project));
+  return analyzeRawProject(project, projectId, meta);
 }
 
 export async function analyzeProject(
   zip: JSZip,
   projectId: string | null,
-  meta?: { title?: string | null; author?: string | null } | null,
+  meta?: { title?: string | null; author?: string | null; description?: string | null } | null,
 ): Promise<AnalysisResult> {
   const projectJsonFile = zip.file("project.json");
   if (!projectJsonFile) throw new Error("This zip is not a Scratch project (no project.json found).");
@@ -268,13 +252,13 @@ export async function analyzeProject(
     throw new Error("project.json is not valid JSON — the file may be corrupted.");
   }
   if (!isRawProject(raw)) throw new Error("project.json does not contain a Scratch project.");
-  return analyzeRawProject(raw, projectId, meta, fileText);
+  return analyzeRawProject(raw, projectId, meta);
 }
 
 export async function analyzeZipBytes(
   bytes: ArrayBuffer | Uint8Array,
   projectId: string | null,
-  meta?: { title?: string | null; author?: string | null } | null,
+  meta?: { title?: string | null; author?: string | null; description?: string | null } | null,
 ): Promise<AnalysisResult> {
   const zip = await JSZip.loadAsync(bytes);
   return analyzeProject(zip, projectId, meta);

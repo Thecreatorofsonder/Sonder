@@ -5,18 +5,19 @@ export default {
     extend: {
       colors: {
         deep: {
-          DEFAULT: '#242631',
+          DEFAULT: '#18324f',
           2: '#ffffff',
         },
         surface: '#ffffff',
-        foam: '#242631',
-        mist: '#6f7180',
+        foam: '#18324f',
+        mist: '#637187',
         lagoon: {
-          teal: '#1bc0ba',
-          green: '#febd17',
-          blue: '#8095e4',
-          pink: '#f94680',
-          blush: '#fdb8d9',
+          teal: '#00c8a4',
+          green: '#32c76c',
+          blue: '#438bff',
+          pink: '#ff4f79',
+          blush: '#ffb078',
+          yellow: '#ffd43b',
         },
       },
       fontFamily: {
@@ -24,7 +25,7 @@ export default {
         body: ['Outfit', 'ui-sans-serif', 'system-ui', 'sans-serif'],
       },
       boxShadow: {
-        soft: '0 18px 55px -34px rgba(36, 38, 49, 0.34)',
+        soft: '0 18px 55px -34px rgba(24, 50, 79, 0.34)',
       },
     },
   },

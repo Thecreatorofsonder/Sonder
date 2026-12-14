@@ -8,11 +8,11 @@ interface MethodItem {
 }
 
 const methodItems: MethodItem[] = [
-  { title: "Blocks and scripts", body: "Sonder looks at the structure behind every block: its values, IDs, scripts and patterns. Text written out by a program often leaves different fingerprints from blocks assembled in the editor.", icon: FileSearch },
-  { title: "Names, titles and creator notes", body: "Code-like variable names can be a clue when almost every name looks machine-written. A camelCase name on its own does not count, because plenty of Scratch creators use one.", icon: Sparkles },
-  { title: "Costumes and sounds", body: "Sonder checks costume metadata, file fingerprints and names associated with image or music generators. A tool fingerprint is evidence, not a verdict by itself.", icon: Eye },
+  { title: "Project text", body: "Direct statements that an AI tool helped make the project count as the strongest clue. A project that merely talks about AI does not.", icon: FileSearch },
+  { title: "Costumes and sounds", body: "Filenames that name a known image or music generator are treated as weak clues, not proof. Names can be changed, copied or misleading.", icon: Eye },
+  { title: "What code cannot tell us", body: "Block count, variable names and compiler choice do not reliably reveal who or what made a project, so Sonder does not treat them as AI evidence.", icon: Sparkles },
   { title: "What Sonder cannot see", body: "An AI can give instructions while a person drags every block by hand. That project may look hand-made. Sonder weighs evidence; it cannot prove who made something.", icon: Scale },
-  { title: "Your file stays private", body: "A dropped .sb3 file is read inside your browser and is not uploaded. A project link is different: the public Scratch file is fetched so it can be analyzed, and only the summary appears in Recently checked.", icon: LockKeyhole },
+  { title: "Your file stays private", body: "A dropped .sb3 file is read inside your browser and is not uploaded. Project-link checks need a configured server connection; only the summary is saved when that connection is available.", icon: LockKeyhole },
 ];
 
 export function MethodologySection() {
