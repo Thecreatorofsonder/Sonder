@@ -10,9 +10,9 @@ import { supabase } from "@/lib/supabase";
 
 const STEPS = [
   { label: "Opening the project", detail: "Preparing its saved data." },
-  { label: "Reading project text", detail: "Looking for direct AI-use clues." },
-  { label: "Checking asset names", detail: "Matching known generator markers." },
-  { label: "Gathering the clues", detail: "Putting the evidence in view." },
+  { label: "Reading project structure", detail: "Checking blocks and names." },
+  { label: "Checking art and audio", detail: "Looking for specific tool markers." },
+  { label: "Gathering the clues", detail: "Rounding Sonder's own signal score." },
 ];
 
 interface RecentCheck {
@@ -90,19 +90,24 @@ function ReportCard({
           <p className="font-display text-2xl md:text-3xl font-semibold">{verdict.label}</p>
           <p className="mt-1 text-mist">{verdict.blurb}</p>
           <p className="mt-2 text-sm text-mist">
-            Signal score: <span className="text-foam font-semibold">{result.score}/100</span>. A heuristic, not a probability.
+            Sonder signal score: <span className="text-foam font-semibold">{result.score}/100</span>. Its own heuristic, not a probability or another service's score.
           </p>
           <p className="mt-1 text-xs text-mist/80">
             A low score means no specific signal was found; it does not prove the project was made by hand.
           </p>
           <div className="mt-3 space-y-1.5 text-left">
             {([
-              { label: "Code", value: result.breakdown.code, color: "bg-lagoon-teal" },
-              { label: "Costumes", value: result.breakdown.costumes, color: "bg-lagoon-green" },
-              { label: "Sounds", value: result.breakdown.sounds, color: "bg-lagoon-blue" },
-            ]).map((row) => (
+              { label: "Block structure", value: result.breakdown.code, color: "bg-lagoon-teal" },
+              { label: "File marks", value: result.breakdown.fingerprints, color: "bg-lagoon-blue" },
+              { label: "Names", value: result.breakdown.names, color: "bg-lagoon-pink" },
+              { label: "Compiler", value: result.breakdown.compilers, color: "bg-lagoon-blue" },
+              { label: "Artwork", value: result.breakdown.costumes, color: "bg-lagoon-green" },
+              { label: "Audio", value: result.breakdown.sounds, color: "bg-lagoon-blue" },
+              { label: "Disclosure", value: result.breakdown.creator, color: "bg-lagoon-teal" },
+              { label: "Creator history", value: result.breakdown.history, color: "bg-lagoon-green" },
+            ]).filter((row): row is { label: string; value: number; color: string } => row.value !== null).map((row) => (
               <div key={row.label} className="flex items-center gap-2 text-xs text-mist">
-                <span className="w-16 text-right shrink-0">{row.label}</span>
+                <span className="w-24 text-right shrink-0">{row.label}</span>
                 <div className="flex-1 h-2 rounded-full bg-deep-2 overflow-hidden">
                   <div
                     className={`h-full rounded-full ${row.color} transition-all duration-1000`}
@@ -452,9 +457,9 @@ export function Hero() {
         <div className="grid md:grid-cols-4 gap-4 mt-10">
           {[
             { icon: Link2, title: "Bring a project", body: "Paste a Scratch link or choose an .sb3 file. A file you choose stays in your browser." },
-            { icon: Sparkles, title: "Look for narrow signals", body: "Direct AI disclosures and known generator names count. Block style and casual AI mentions do not." },
+            { icon: Sparkles, title: "Look for specific signals", body: "Sonder checks block structure, naming patterns, direct disclosures, and known asset markers. Unsupported clues are left out." },
             { icon: Loader2, title: "Follow the scan", body: "See the steps as Sonder checks the project text and asset filenames." },
-            { icon: ShieldCheck, title: "Read the evidence", body: "The score summarizes a few clues; it cannot tell you who made the project." },
+            { icon: ShieldCheck, title: "Read Sonder's analysis", body: "The rounded score summarizes available clues; it cannot tell you who made the project." },
           ].map((c, i) => (
             <div key={c.title} className="glass-card rounded-3xl p-6 animate-rise hover:-translate-y-1 transition-transform duration-300" style={{ animationDelay: `${i * 120}ms` }}>
               <div className="flex items-center justify-between">

@@ -20,8 +20,13 @@ export interface Evidence {
 
 export interface CategoryShare {
   code: number;
+  fingerprints: number | null;
+  names: number;
+  compilers: number | null;
   costumes: number;
   sounds: number;
+  creator: number;
+  history: number | null;
 }
 
 export interface AnalysisResult {
@@ -36,15 +41,16 @@ export interface AnalysisResult {
 export const VERDICTS = [
   { label: "No direct AI evidence", blurb: "No specific AI-creation signal was found. That does not prove it was made by hand." },
   { label: "Very weak AI signal", blurb: "There is only a faint clue, which may have an ordinary explanation." },
-  { label: "Some AI-like evidence", blurb: "A specific clue was found, but it is not proof of AI use." },
-  { label: "Multiple AI signals", blurb: "More than one specific clue points toward AI-assisted creation." },
-  { label: "Strong AI evidence", blurb: "Several strong clues point toward AI-assisted creation." },
+  { label: "Some evidence", blurb: "A specific clue was found, but it is not proof of AI use." },
+  { label: "Several signals", blurb: "More than one specific clue was found; ordinary explanations are still possible." },
+  { label: "Strong signals", blurb: "Several strong clues were found, but this scan cannot establish authorship." },
   { label: "AI use disclosed", blurb: "Project text directly says AI helped create part of this project." },
 ] as const;
 
 interface RawProject {
   targets?: RawTarget[];
   monitors?: unknown[];
+  meta?: Record<string, unknown>;
 }
 
 interface RawTarget {
@@ -63,6 +69,7 @@ interface RawBlock {
   fields?: Record<string, unknown>;
   inputs?: Record<string, unknown>;
   topLevel?: boolean;
+  mutation?: { proccode?: unknown };
 }
 
 interface RawComment {
@@ -96,6 +103,8 @@ const AI_CREATION_PATTERNS = [
 const AI_IMAGE_TOOL = /(?:^|[^a-z0-9])(?:midjourney|dall[\s_-]?e|stable[\s_-]?diffusion|firefly)(?:$|[^a-z0-9])/i;
 const AI_AUDIO_TOOL = /(?:^|[^a-z0-9])(?:suno|udio|soundraw|aiva|boomy)(?:$|[^a-z0-9])/i;
 const GENERATOR_METADATA = /(?:^|[^a-z0-9])(?:ai[\s_-]?generated|generated[\s_-]?by[\s_-]?ai)(?:$|[^a-z0-9])/i;
+const CODE_STYLE_NAME = /(?:[a-z][A-Z0-9]|_[a-zA-Z0-9])/;
+const SCRATCH_BLOCK_ID = /^[a-zA-Z0-9]{20}$/;
 
 function isBlock(value: RawBlock | string): value is RawBlock {
   return typeof value === "object" && value !== null;
@@ -111,6 +120,34 @@ function countBlocks(blocks: Record<string, RawBlock | string>): number {
 
 function collectCommentText(target: RawTarget): string {
   return Object.values(target.comments ?? {}).map((comment) => comment.text ?? "").join(" ");
+}
+
+function getCodeNames(targets: RawTarget[]): string[] {
+  const names: string[] = [];
+  for (const target of targets) {
+    for (const value of [...Object.values(target.variables ?? {}), ...Object.values(target.lists ?? {})]) {
+      if (Array.isArray(value) && typeof value[0] === "string") names.push(value[0]);
+    }
+    for (const block of Object.values(target.blocks ?? {})) {
+      if (isBlock(block) && typeof block.mutation?.proccode === "string") {
+        names.push(block.mutation.proccode);
+      }
+    }
+  }
+  return names;
+}
+
+function countUnusualBlockIds(targets: RawTarget[]): { total: number; unusual: number } {
+  let total = 0;
+  let unusual = 0;
+  for (const target of targets) {
+    for (const [id, block] of Object.entries(target.blocks ?? {})) {
+      if (!isBlock(block)) continue;
+      total++;
+      if (!SCRATCH_BLOCK_ID.test(id)) unusual++;
+    }
+  }
+  return { total, unusual };
 }
 
 function verdictFromScore(score: number): number {
@@ -130,6 +167,7 @@ function analyzeRawProject(
   raw: RawProject,
   projectId: string | null,
   meta: { title?: string | null; author?: string | null; description?: string | null } | null | undefined,
+  assetText: string[] = [],
 ): AnalysisResult {
   const targets = raw.targets ?? [];
   const sprites = targets.filter((target) => !target.isStage);
@@ -158,6 +196,27 @@ function analyzeRawProject(
     author: meta?.author ?? null,
   };
   const evidence: Evidence[] = [];
+  const blockIds = countUnusualBlockIds(targets);
+  if (blockIds.total >= 12 && blockIds.unusual / blockIds.total >= 0.1) {
+    evidence.push({
+      label: "Some block IDs differ from Scratch's usual format",
+      weight: 0.08,
+      detail: `${blockIds.unusual} of ${blockIds.total} block IDs do not match the usual 20-character format. This can have other explanations, such as a tool rewriting the project.`,
+      category: "code",
+    });
+  }
+
+  const codeNames = getCodeNames(targets);
+  const codeStyledNames = codeNames.filter((name) => CODE_STYLE_NAME.test(name)).length;
+  if (codeNames.length >= 8 && codeStyledNames / codeNames.length >= 0.9) {
+    evidence.push({
+      label: "Most variable and custom-block names use code-style formatting",
+      weight: 0.08,
+      detail: `${codeStyledNames} of ${codeNames.length} variable, list, and custom-block names use code-like formatting. This is a weak clue and can reflect a creator's normal style.`,
+      category: "names",
+    });
+  }
+
   const projectNotes = [
     stats.title ?? "",
     meta?.description ?? "",
@@ -168,13 +227,14 @@ function analyzeRawProject(
       label: "Project text discloses AI assistance",
       weight: 0.92,
       detail: "A project title or comment directly says an AI tool helped create the project.",
-      category: "code",
+      category: "creator",
     });
   }
 
   let generatedCostumes = 0;
   let namedImageTools = 0;
   let namedAudioTools = 0;
+  let imageToolMetadata = 0;
   for (const target of targets) {
     for (const costume of target.costumes ?? []) {
       const name = costume.name ?? "";
@@ -187,11 +247,13 @@ function analyzeRawProject(
     }
   }
 
-  if (namedImageTools > 0) {
+  imageToolMetadata = assetText.filter((text) => AI_IMAGE_TOOL.test(text)).length;
+
+  if (namedImageTools > 0 || imageToolMetadata > 0) {
     evidence.push({
-      label: "An artwork filename names an AI image tool",
-      weight: 0.3,
-      detail: `${namedImageTools} costume filename${namedImageTools === 1 ? "" : "s"} contain a known image-generation tool name. Filenames can be changed or misleading.`,
+      label: imageToolMetadata > 0 ? "Artwork names or file text match a known image tool" : "An artwork filename names an AI image tool",
+      weight: imageToolMetadata > 0 ? 0.3 : 0.2,
+      detail: `${namedImageTools} costume filename${namedImageTools === 1 ? "" : "s"} and ${imageToolMetadata} SVG asset${imageToolMetadata === 1 ? "" : "s"} contain a known image-generation tool name. Names and metadata can be changed or misleading.`,
       category: "costumes",
     });
   }
@@ -215,15 +277,24 @@ function analyzeRawProject(
   }
 
   const remainingSignal = evidence.reduce((remaining, item) => remaining * (1 - item.weight), 1);
+  // Percentages are rounded to the nearest whole number for display.
   const score = Math.round((1 - remainingSignal) * 100);
-  const categorySignal: CategoryShare = { code: 0, costumes: 0, sounds: 0 };
+  const categorySignal: CategoryShare = {
+    code: 0,
+    fingerprints: null,
+    names: 0,
+    compilers: null,
+    costumes: 0,
+    sounds: 0,
+    creator: 0,
+    history: null,
+  };
   for (const item of evidence) {
-    categorySignal[item.category] = 1 - (1 - categorySignal[item.category]) * (1 - item.weight);
+    const previous = categorySignal[item.category] ?? 0;
+    categorySignal[item.category] = 1 - (1 - previous) * (1 - item.weight);
   }
   const breakdown: CategoryShare = {
-    code: categorySignal.code,
-    costumes: categorySignal.costumes,
-    sounds: categorySignal.sounds,
+    ...categorySignal,
   };
   return { projectId, stats, score, breakdown, verdictIndex: verdictFromScore(score), evidence };
 }
@@ -252,7 +323,14 @@ export async function analyzeProject(
     throw new Error("project.json is not valid JSON — the file may be corrupted.");
   }
   if (!isRawProject(raw)) throw new Error("project.json does not contain a Scratch project.");
-  return analyzeRawProject(raw, projectId, meta);
+  const svgNames = (raw.targets ?? []).flatMap((target) => (target.costumes ?? [])
+    .map((costume) => costume.md5ext)
+    .filter((name): name is string => typeof name === "string" && /\.svg$/i.test(name)));
+  const assetText = await Promise.all(svgNames.map(async (name) => {
+    const asset = zip.file(name);
+    return asset ? asset.async("string") : "";
+  }));
+  return analyzeRawProject(raw, projectId, meta, assetText);
 }
 
 export async function analyzeZipBytes(
