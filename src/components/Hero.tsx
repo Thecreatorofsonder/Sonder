@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, Loader2, Upload, Link2, Droplets, Sparkles, ShieldCheck, AlertTriangle, X, Flag, Download } from "lucide-react";
+import { Check, Loader2, Upload, Link2, Droplets, Sparkles, ShieldCheck, AlertTriangle, X, Flag } from "lucide-react";
 import { TrendingSection } from "@/components/Trending";
 import { VerifiedSection } from "@/components/Verified";
 import { MethodologySection } from "@/components/Methodology";
 import { RippleCanvas } from "@/components/RippleCanvas";
 import { analyzeProjectJson, analyzeZipBytes, extractProjectId, VERDICTS, type AnalysisResult } from "@/lib/analyzer";
+import { fetchScratchProject } from "@/lib/scratch";
 import { supabase } from "@/lib/supabase";
 
 const STEPS = [
@@ -256,11 +257,6 @@ export function Hero() {
       setError("That doesn't look like a Scratch project link or id. Try scratch.mit.edu/projects/… or a number.");
       return;
     }
-    if (!supabase) {
-      setStatus("error");
-      setError("Project-link checks are unavailable until the server connection is configured. You can still upload an .sb3 file for local analysis.");
-      return;
-    }
     if (linkArg) setInput(linkArg);
     setStatus("working");
     setError(null);
@@ -269,31 +265,14 @@ export function Hero() {
     const stepTimer = setInterval(() => setStepIndex((s) => Math.min(s + 1, STEPS.length - 1)), 700);
 
     try {
-      const fnUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/scratch-proxy?id=${projectId}`;
-      const res = await fetch(fnUrl, {
-        headers: { Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}` },
-      });
-      const body: unknown = await res.json();
-      if (!res.ok || typeof body !== "object" || body === null) {
-        throw new Error("Could not fetch that project from Scratch.");
-      }
-      const payload = body as {
-        error?: unknown;
-        meta?: { title?: string | null; author?: string | null; description?: string | null } | null;
-        projectJson?: unknown;
-        bytesBase64?: string;
-      };
-      if (typeof payload.error === "string") throw new Error(payload.error);
+      const project = await fetchScratchProject(projectId);
       clearInterval(stepTimer);
       setStepIndex(STEPS.length - 1);
-      if (payload.projectJson !== undefined) {
-        const analyzed = await analyzeProjectJson(payload.projectJson, projectId, payload.meta ?? null);
+      if (project.projectJson !== undefined) {
+        const analyzed = await analyzeProjectJson(project.projectJson, projectId, project.meta);
         await showResult(analyzed, "link");
-      } else if (typeof payload.bytesBase64 === "string") {
-        const bin = Uint8Array.from(atob(payload.bytesBase64), (character) => character.charCodeAt(0));
-        await runCheck(bin.buffer, projectId, payload.meta ?? null, "link");
       } else {
-        throw new Error("Scratch returned an unreadable project.");
+        await runCheck(project.projectBytes, projectId, project.meta, "link");
       }
     } catch (e) {
       clearInterval(stepTimer);
@@ -364,20 +343,10 @@ export function Hero() {
         <p className="animate-rise max-w-2xl mx-auto mt-5 text-lg text-mist leading-relaxed" style={{ animationDelay: "160ms" }}>
           Sonder looks for a short list of concrete AI-use signals in Scratch project text and asset names. It shows the clues it found—and keeps the guesswork in its place.
         </p>
-        <a
-          href={`${import.meta.env.BASE_URL}sonder-intro.sb3`}
-          download="sonder-intro.sb3"
-          className="ripple-btn mt-6 inline-flex items-center gap-2 rounded-full border border-lagoon-blue/25 bg-white/70 px-5 py-3 text-sm font-semibold text-deep hover:border-lagoon-blue hover:bg-white transition-colors"
-        >
-          <Download className="w-4 h-4 text-lagoon-blue" />
-          Take the Scratch tour (.sb3)
-        </a>
-        <p className="mt-2 text-xs text-mist/75">Six slides, with a clickable thumbnail sprite.</p>
-
         <div id="checker" className="animate-rise max-w-2xl mx-auto mt-10" style={{ animationDelay: "240ms" }}>
           {!supabase && (
             <p className="mb-3 text-sm text-mist">
-              Link checks and saved notes are offline for now; .sb3 files can still be checked in your browser.
+              Scratch links and local .sb3 files are checked in your browser. Recent checks are not saved on this site.
             </p>
           )}
           {status !== "done" && (

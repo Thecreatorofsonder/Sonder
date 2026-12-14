@@ -12,7 +12,7 @@ const methodItems: MethodItem[] = [
   { title: "Names on art and audio", body: "A known image or music generator in an asset filename is a weaker signal. Filenames can be renamed, reused, or wrong.", icon: Eye },
   { title: "Code has no tell-all", body: "Block counts, variable names, and compiler choices do not establish authorship. Sonder leaves them out of its AI signals.", icon: Sparkles },
   { title: "The parts outside the file", body: "A person can build from AI advice without leaving a trace in the project. A scan cannot reconstruct that process or identify an author.", icon: Scale },
-  { title: "Where the file goes", body: "An .sb3 file is read in your browser and is not uploaded. Link checks need a configured server; when available, only a short result summary is saved.", icon: LockKeyhole },
+  { title: "Where the file goes", body: "Scratch links are read from Scratch in your browser; an uploaded .sb3 file stays in your browser too. This site does not save a shared history of checks.", icon: LockKeyhole },
 ];
 
 export function MethodologySection() {
