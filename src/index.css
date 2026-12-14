@@ -1,0 +1,104 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --ink: #242631;
+  --muted: #6f7180;
+  --paper: #fffdfc;
+  --paper-2: #ffffff;
+  --periwinkle: #8095e4;
+  --teal: #1bc0ba;
+  --yellow: #febd17;
+  --pink: #f94680;
+  --blush: #fdb8d9;
+  --line: rgba(36, 38, 49, 0.11);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "Outfit", ui-sans-serif, system-ui, sans-serif;
+  overflow-x: hidden;
+}
+
+.font-display {
+  font-family: "Fraunces", Georgia, serif;
+}
+
+.text-gradient {
+  background: linear-gradient(100deg, var(--periwinkle) 0%, var(--teal) 45%, var(--pink) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.glass-card {
+  background: rgba(255, 255, 255, 0.86);
+  border: 1px solid var(--line);
+  box-shadow: 0 18px 55px -34px rgba(36, 38, 49, 0.34);
+  backdrop-filter: blur(14px);
+}
+
+.ripple-btn {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.25s ease, box-shadow 0.25s ease, filter 0.25s ease;
+}
+.ripple-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 35px -16px rgba(27, 192, 186, 0.55);
+  filter: brightness(1.03);
+}
+.ripple-btn:active {
+  transform: translateY(0) scale(0.98);
+}
+
+@keyframes drift-slow {
+  0% { transform: translate3d(-5%, 0, 0) scale(1); }
+  50% { transform: translate3d(5%, -3%, 0) scale(1.06); }
+  100% { transform: translate3d(-5%, 0, 0) scale(1); }
+}
+.animate-drift {
+  animation: drift-slow 30s ease-in-out infinite;
+}
+
+@keyframes caustic-shift {
+  0% { background-position: 0% 40%, 100% 60%; }
+  50% { background-position: 35% 55%, 65% 45%; }
+  100% { background-position: 0% 40%, 100% 60%; }
+}
+.animate-caustics {
+  background-image:
+    radial-gradient(ellipse 40% 30% at 20% 20%, rgba(128, 149, 228, 0.11), transparent 72%),
+    radial-gradient(ellipse 36% 28% at 80% 70%, rgba(253, 184, 217, 0.14), transparent 72%);
+  background-size: 170% 170%, 170% 170%;
+  animation: caustic-shift 32s ease-in-out infinite;
+}
+
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-rise {
+  animation: rise-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+.shimmer {
+  background: linear-gradient(90deg, rgba(128,149,228,0.08) 25%, rgba(253,184,217,0.26) 50%, rgba(128,149,228,0.08) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.8s linear infinite;
+}
+
+::selection {
+  background: rgba(253, 184, 217, 0.72);
+  color: var(--ink);
+}

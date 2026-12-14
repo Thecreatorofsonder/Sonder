@@ -1,0 +1,2 @@
+[functions.scratch-proxy]
+verify_jwt = false
